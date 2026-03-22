@@ -2,9 +2,12 @@
   "/_app": "pages/_app.js",
   "/_error": "pages/_error.js",
   "/_document": "pages/_document.js",
+  "/api/admin/wedding": "pages/api/admin/wedding.js",
+  "/api/messages": "pages/api/messages.js",
+  "/api/uploads/[...path]": "pages/api/uploads/[...path].js",
   "/": "pages/index.js",
+  "/api/admin/upload-audio": "pages/api/admin/upload-audio.js",
   "/api/admin/upload": "pages/api/admin/upload.js",
   "/admin": "pages/admin.js",
-  "/api/messages": "pages/api/messages.js",
-  "/api/admin/wedding": "pages/api/admin/wedding.js"
+  "/404": "pages/404.html"
 }

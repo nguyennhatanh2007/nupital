@@ -291,7 +291,6 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
                   <span className="luxe-hero-name">{data.groomName}</span> <span className="luxe-hero-amp">&amp;</span> <span className="luxe-hero-name">{data.brideName}</span>
                 </h1>
                 <p className="luxe-hero-text">
-                  A refined celebration of love, family, and the quiet beauty of a day made to be remembered.
                 </p>
               </div>
 
@@ -305,7 +304,6 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
             <div className="luxe-section-heading text-center animate-box">
               <span className="luxe-kicker">The Couple</span>
               <h2>Two Hearts, One Timeless Day</h2>
-              <p>A balanced, elegant introduction to the couple at the center of the celebration.</p>
             </div>
 
             <div className="luxe-couple-grid">
@@ -573,7 +571,7 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
               <div className="luxe-section-heading text-center animate-box">
                 <span className="luxe-kicker">Mừng Cưới</span>
                 <h2>Một lời chúc nhỏ, một tấm lòng lớn</h2>
-                <p>Thiết kế gọn và tinh tế để bạn lựa chọn gửi lời chúc theo cách riêng.</p>
+                <p></p>
               </div>
 
               <div className="luxe-qr-strip animate-box">
