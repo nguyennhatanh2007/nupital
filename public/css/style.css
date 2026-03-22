@@ -2505,6 +2505,37 @@ figure {
   line-height: 1.4;
 }
 
+.luxe-music-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: rgba(32, 24, 20, 0.38);
+  backdrop-filter: blur(2px);
+  color: #fff7f0;
+  text-align: center;
+  cursor: pointer;
+}
+
+.luxe-music-overlay-title {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 36px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+}
+
+.luxe-music-overlay-sub {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
 .luxe-footer-mark {
   color: #5a463a;
   font-family: "Cormorant Garamond", Georgia, serif;

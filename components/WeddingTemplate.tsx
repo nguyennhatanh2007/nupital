@@ -7,6 +7,7 @@ import { buildResponsiveImageSet } from "../lib/responsive-image";
 function BackgroundMusic({ src }: { src: string }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [hasError, setHasError] = useState(false);
+  const [showStartOverlay, setShowStartOverlay] = useState(false);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -16,27 +17,44 @@ function BackgroundMusic({ src }: { src: string }) {
     const onError = () => setHasError(true);
     audio.addEventListener("error", onError);
 
-    const tryPlay = () => {
-      audio.play().catch(() => undefined);
+    const tryAutoplay = async () => {
+      try {
+        await audio.play();
+        setShowStartOverlay(false);
+      } catch {
+        // Most mobile/desktop browsers block autoplay with sound until first user gesture.
+        setShowStartOverlay(true);
+      }
     };
 
-    // Attempt autoplay immediately, then retry on first user interaction if browser blocks it.
-    tryPlay();
-    window.addEventListener("click", tryPlay, { once: true });
-    window.addEventListener("touchstart", tryPlay, { once: true });
-    window.addEventListener("keydown", tryPlay, { once: true });
+    void tryAutoplay();
 
     return () => {
       audio.removeEventListener("error", onError);
-      window.removeEventListener("click", tryPlay);
-      window.removeEventListener("touchstart", tryPlay);
-      window.removeEventListener("keydown", tryPlay);
     };
   }, []);
+
+  const handleStartMusic = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    try {
+      await audio.play();
+      setShowStartOverlay(false);
+    } catch {
+      setHasError(true);
+    }
+  };
 
   return (
     <>
       <audio ref={audioRef} src={src} loop autoPlay playsInline preload="auto" />
+      {showStartOverlay && !hasError ? (
+        <button type="button" className="luxe-music-overlay" onClick={handleStartMusic} aria-label="Tap to start music">
+          <span className="luxe-music-overlay-title">Tap to start music</span>
+          <span className="luxe-music-overlay-sub">Nhấn một lần để bật nhạc nền</span>
+        </button>
+      ) : null}
       {hasError ? <span className="luxe-music-hint">Không thể phát nhạc từ /uploads/background-music.mp3</span> : null}
     </>
   );
