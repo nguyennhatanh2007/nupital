@@ -6,7 +6,6 @@ import { buildResponsiveImageSet } from "../lib/responsive-image";
 
 function BackgroundMusic({ src }: { src: string }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
@@ -14,69 +13,31 @@ function BackgroundMusic({ src }: { src: string }) {
     if (!audio) return;
 
     audio.volume = 0.28;
-
-    const onPlay = () => setIsPlaying(true);
-    const onPause = () => setIsPlaying(false);
     const onError = () => setHasError(true);
-
-    audio.addEventListener("play", onPlay);
-    audio.addEventListener("pause", onPause);
     audio.addEventListener("error", onError);
 
-    return () => {
-      audio.removeEventListener("play", onPlay);
-      audio.removeEventListener("pause", onPause);
-      audio.removeEventListener("error", onError);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (hasError) return;
-
-    const unlockAndPlay = () => {
-      const audio = audioRef.current;
-      if (!audio || isPlaying) return;
+    const tryPlay = () => {
       audio.play().catch(() => undefined);
     };
 
-    window.addEventListener("click", unlockAndPlay, { once: true });
-    window.addEventListener("touchstart", unlockAndPlay, { once: true });
+    // Attempt autoplay immediately, then retry on first user interaction if browser blocks it.
+    tryPlay();
+    window.addEventListener("click", tryPlay, { once: true });
+    window.addEventListener("touchstart", tryPlay, { once: true });
+    window.addEventListener("keydown", tryPlay, { once: true });
 
     return () => {
-      window.removeEventListener("click", unlockAndPlay);
-      window.removeEventListener("touchstart", unlockAndPlay);
+      audio.removeEventListener("error", onError);
+      window.removeEventListener("click", tryPlay);
+      window.removeEventListener("touchstart", tryPlay);
+      window.removeEventListener("keydown", tryPlay);
     };
-  }, [hasError, isPlaying]);
-
-  const toggleMusic = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    if (isPlaying) {
-      audio.pause();
-      return;
-    }
-
-    try {
-      await audio.play();
-    } catch {
-      setHasError(true);
-    }
-  };
+  }, []);
 
   return (
     <>
-      <audio ref={audioRef} src={src} loop preload="metadata" />
-      <button
-        type="button"
-        className="luxe-music-toggle"
-        onClick={toggleMusic}
-        aria-label={isPlaying ? "Tắt nhạc nền" : "Bật nhạc nền"}
-      >
-        <span aria-hidden="true">♪</span>
-        <span>{isPlaying ? "Nhạc: Bật" : "Nhạc: Tắt"}</span>
-      </button>
-      {hasError ? <span className="luxe-music-hint">Chưa tìm thấy file nhạc tại /uploads/background-music.mp3</span> : null}
+      <audio ref={audioRef} src={src} loop autoPlay playsInline preload="auto" />
+      {hasError ? <span className="luxe-music-hint">Không thể phát nhạc từ /uploads/background-music.mp3</span> : null}
     </>
   );
 }
