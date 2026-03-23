@@ -1,28 +1,15 @@
 import type { GetServerSideProps, InferGetServerSidePropsType } from "next";
 
 import WeddingTemplate from "../components/WeddingTemplate";
+import { getLatestWeddingAggregate } from "../lib/db";
 import { mapWeddingToWeddingData, type WeddingData } from "../lib/wedding-data";
-import { prisma } from "../lib/prisma";
 
 type HomePageProps = {
   weddingData: WeddingData;
 };
 
 export const getServerSideProps: GetServerSideProps<HomePageProps> = async () => {
-  const wedding = await prisma.wedding.findFirst({
-    include: {
-      loveStory: {
-        orderBy: {
-          order: "asc",
-        },
-      },
-      bankQrInfo: true,
-      weddingEvents: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+  const wedding = await getLatestWeddingAggregate();
 
   if (!wedding) {
     return {

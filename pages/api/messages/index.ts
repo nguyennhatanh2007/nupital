@@ -1,15 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { prisma } from "../../../lib/prisma";
+import { createFriendMessage, listFriendMessages } from "../../../lib/db";
 import { serverLogger } from "../../../lib/logger-server";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     if (req.method === "GET") {
       await serverLogger.apiRequest("/api/messages", "GET");
-      const messages = await prisma.friendMessage.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 50,
-      });
+      const messages = await listFriendMessages(50);
       await serverLogger.apiResponse("/api/messages", 200, 0);
       await serverLogger.info("API_MESSAGES", "GET - retrieved messages", { count: messages.length });
       return res.status(200).json({ ok: true, messages });
@@ -26,11 +23,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(400).json({ ok: false, error: "Name and message are required" });
       }
 
-      const rec = await prisma.friendMessage.create({
-        data: {
-          name: String(name).slice(0, 120),
-          message: String(message).slice(0, 2000),
-        },
+      const rec = await createFriendMessage({
+        name: String(name).slice(0, 120),
+        message: String(message).slice(0, 2000),
       });
 
       await serverLogger.apiResponse("/api/messages", 201, 0);

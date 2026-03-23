@@ -1,4 +1,19 @@
-import type { BankQrInfo, LoveStoryEvent, Wedding, WeddingEvent } from "@prisma/client";
+import type { BankQrInfoRow, LoveStoryRow, WeddingAggregate, WeddingEventRow, WeddingRow } from "./db";
+
+export type BankQrInfo = {
+  bankName: string;
+  accountNumber: string;
+  ownerName: string;
+  qrImage?: string | null;
+  groomBankName?: string | null;
+  groomAccountNumber?: string | null;
+  groomOwnerName?: string | null;
+  groomQrImage?: string | null;
+  brideBankName?: string | null;
+  brideAccountNumber?: string | null;
+  brideOwnerName?: string | null;
+  brideQrImage?: string | null;
+};
 
 export interface WeddingData {
   groomName: string;
@@ -17,7 +32,7 @@ export interface WeddingData {
     image?: string;
   }>;
   galleryImages: string[];
-  bankQrInfo?: {
+  bankqrinfo?: {
     bankName: string;
     accountNumber: string;
     ownerName: string;
@@ -41,11 +56,20 @@ export interface WeddingData {
   }>;
 }
 
-type WeddingWithStory = Wedding & {
-  loveStory: LoveStoryEvent[];
-  weddingEvents: WeddingEvent[];
-  bankQrInfo: BankQrInfo | null;
-};
+type WeddingWithStory = WeddingAggregate;
+
+function toDateOnlyString(value: string): string {
+  return value.slice(0, 10);
+}
+
+function toDateTimeLocalString(value: string): string {
+  const normalized = value.replace(" ", "T");
+  return normalized.length >= 16 ? normalized.slice(0, 16) : normalized;
+}
+
+function dateFromDateTimeLocal(value: string): Date {
+  return new Date(value.replace(" ", "T"));
+}
 
 export function normalizeUploadPath(value: unknown): string {
   if (typeof value !== "string") return "";
@@ -63,56 +87,61 @@ export function normalizeUploadPath(value: unknown): string {
 }
 
 export function mapWeddingToWeddingData(wedding: WeddingWithStory): WeddingData {
-  const galleryImages = Array.isArray(wedding.gallery)
-    ? wedding.gallery.filter((item): item is string => typeof item === "string").map((item) => normalizeUploadPath(item))
+  const weddingRow: WeddingRow = wedding.wedding;
+  const loveStoryRows: LoveStoryRow[] = wedding.loveStory;
+  const weddingEventRows: WeddingEventRow[] = wedding.weddingEvents;
+  const bankQrRow: BankQrInfoRow | null = wedding.bankqrinfo;
+
+  const galleryImages = Array.isArray(weddingRow.gallery)
+    ? weddingRow.gallery.filter((item): item is string => typeof item === "string").map((item) => normalizeUploadPath(item))
     : [];
 
   return {
-    groomName: wedding.groomName,
-    groomBio: wedding.groomBio,
-    brideName: wedding.brideName,
-    brideBio: wedding.brideBio,
-    weddingDate: wedding.weddingDate.toISOString().split("T")[0],
-    location: wedding.location,
-    heroImage: normalizeUploadPath(wedding.heroImage),
-    groomImage: normalizeUploadPath(wedding.groomImage),
-    brideImage: normalizeUploadPath(wedding.brideImage),
-    storyMilestones: wedding.loveStory
+    groomName: weddingRow.groomName,
+    groomBio: weddingRow.groomBio,
+    brideName: weddingRow.brideName,
+    brideBio: weddingRow.brideBio,
+    weddingDate: toDateOnlyString(weddingRow.weddingDate),
+    location: weddingRow.location,
+    heroImage: normalizeUploadPath(weddingRow.heroImage),
+    groomImage: normalizeUploadPath(weddingRow.groomImage),
+    brideImage: normalizeUploadPath(weddingRow.brideImage),
+    storyMilestones: loveStoryRows
       .slice()
       .sort((a, b) => a.order - b.order)
       .map((item) => ({
           title: item.title,
-          date: item.eventDate.toISOString().split("T")[0],
+          date: toDateOnlyString(String(item.eventDate)),
           description: item.description,
             image: normalizeUploadPath((item as any).image) || undefined,
       })),
     galleryImages,
-    bankQrInfo: wedding.bankQrInfo
+    bankqrinfo: bankQrRow
       ? {
-          bankName: wedding.bankQrInfo.bankName,
-          accountNumber: wedding.bankQrInfo.accountNumber,
-          ownerName: wedding.bankQrInfo.ownerName,
-          qrImage: normalizeUploadPath(wedding.bankQrInfo.qrImage),
-          groomBankName: wedding.bankQrInfo.groomBankName,
-          groomAccountNumber: wedding.bankQrInfo.groomAccountNumber,
-          groomOwnerName: wedding.bankQrInfo.groomOwnerName,
-          groomQrImage: normalizeUploadPath(wedding.bankQrInfo.groomQrImage),
-          brideBankName: wedding.bankQrInfo.brideBankName,
-          brideAccountNumber: wedding.bankQrInfo.brideAccountNumber,
-          brideOwnerName: wedding.bankQrInfo.brideOwnerName,
-          brideQrImage: normalizeUploadPath(wedding.bankQrInfo.brideQrImage),
+          bankName: bankQrRow.bankName,
+          accountNumber: bankQrRow.accountNumber,
+          ownerName: bankQrRow.ownerName,
+          qrImage: normalizeUploadPath(bankQrRow.qrImage),
+          groomBankName: bankQrRow.groomBankName,
+          groomAccountNumber: bankQrRow.groomAccountNumber,
+          groomOwnerName: bankQrRow.groomOwnerName,
+          groomQrImage: normalizeUploadPath(bankQrRow.groomQrImage),
+          brideBankName: bankQrRow.brideBankName,
+          brideAccountNumber: bankQrRow.brideAccountNumber,
+          brideOwnerName: bankQrRow.brideOwnerName,
+          brideQrImage: normalizeUploadPath(bankQrRow.brideQrImage),
         }
       : undefined,
-    weddingEvents: wedding.weddingEvents.map((e) => {
+    weddingEvents: weddingEventRows.map((e) => {
       // compute lunar date automatically if not provided
-      const date = e.dateTime;
+      const date = dateFromDateTimeLocal(String(e.dateTime));
       const tz = 7; // Vietnam timezone
       const [lday, lmonth, lyear] = convertSolar2Lunar(date.getDate(), date.getMonth() + 1, date.getFullYear(), tz);
       const lunarName = `Ngày ${lday} tháng ${lmonth} năm ${getYearName(lyear)} (Âm lịch)`;
       return {
         type: e.type,
         title: e.title,
-        dateTime: e.dateTime.toISOString(),
+        dateTime: toDateTimeLocalString(String(e.dateTime)),
         lunarDate: e.lunarDate || lunarName,
         locationName: e.locationName,
         locationUrl: e.locationUrl,

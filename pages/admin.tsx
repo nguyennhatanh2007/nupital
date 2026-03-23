@@ -3,7 +3,7 @@ import Head from "next/head";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-import { prisma } from "../lib/prisma";
+import { getLatestWeddingAggregate } from "../lib/db";
 import { normalizeUploadPath } from "../lib/wedding-data";
 import styles from "./admin.module.css";
 
@@ -97,20 +97,8 @@ type AdminPageProps = {
 };
 
 export const getServerSideProps: GetServerSideProps<AdminPageProps> = async () => {
-  const wedding = await prisma.wedding.findFirst({
-    include: {
-      loveStory: {
-        orderBy: {
-          order: "asc",
-        },
-      },
-      bankQrInfo: true,
-      weddingEvents: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+  const aggregate = await getLatestWeddingAggregate();
+  const wedding = aggregate?.wedding;
 
   if (!wedding) {
     return {
@@ -124,6 +112,10 @@ export const getServerSideProps: GetServerSideProps<AdminPageProps> = async () =
     ? wedding.gallery.filter((item): item is string => typeof item === "string")
     : [];
 
+  const bankQrInfo = aggregate?.bankqrinfo;
+  const loveStory = aggregate?.loveStory || [];
+  const weddingEvents = aggregate?.weddingEvents || [];
+
   return {
     props: {
       wedding: {
@@ -132,28 +124,28 @@ export const getServerSideProps: GetServerSideProps<AdminPageProps> = async () =
         brideBio: wedding.brideBio,
         groomName: wedding.groomName,
         groomBio: wedding.groomBio,
-        weddingDate: toDateOnlyValue(wedding.weddingDate),
+        weddingDate: String(wedding.weddingDate).slice(0, 10),
         location: wedding.location,
         heroImage: normalizeUploadPath(wedding.heroImage),
         groomImage: normalizeUploadPath(wedding.groomImage),
         brideImage: normalizeUploadPath(wedding.brideImage),
-        bankQrGroomBankName: wedding.bankQrInfo?.groomBankName || wedding.bankQrInfo?.bankName || "",
-        bankQrGroomAccountNumber: wedding.bankQrInfo?.groomAccountNumber || wedding.bankQrInfo?.accountNumber || "",
-        bankQrGroomOwnerName: wedding.bankQrInfo?.groomOwnerName || wedding.groomName,
-        bankQrGroomImage: normalizeUploadPath(wedding.bankQrInfo?.groomQrImage || wedding.bankQrInfo?.qrImage || ""),
-        bankQrBrideBankName: wedding.bankQrInfo?.brideBankName || wedding.bankQrInfo?.bankName || "",
-        bankQrBrideAccountNumber: wedding.bankQrInfo?.brideAccountNumber || wedding.bankQrInfo?.accountNumber || "",
-        bankQrBrideOwnerName: wedding.bankQrInfo?.brideOwnerName || wedding.brideName,
-        bankQrBrideImage: normalizeUploadPath(wedding.bankQrInfo?.brideQrImage || wedding.bankQrInfo?.qrImage || ""),
+        bankQrGroomBankName: bankQrInfo?.groomBankName || bankQrInfo?.bankName || "",
+        bankQrGroomAccountNumber: bankQrInfo?.groomAccountNumber || bankQrInfo?.accountNumber || "",
+        bankQrGroomOwnerName: bankQrInfo?.groomOwnerName || wedding.groomName,
+        bankQrGroomImage: normalizeUploadPath(bankQrInfo?.groomQrImage || bankQrInfo?.qrImage || ""),
+        bankQrBrideBankName: bankQrInfo?.brideBankName || bankQrInfo?.bankName || "",
+        bankQrBrideAccountNumber: bankQrInfo?.brideAccountNumber || bankQrInfo?.accountNumber || "",
+        bankQrBrideOwnerName: bankQrInfo?.brideOwnerName || wedding.brideName,
+        bankQrBrideImage: normalizeUploadPath(bankQrInfo?.brideQrImage || bankQrInfo?.qrImage || ""),
         gallery: normalizeGallerySlots(gallery.map((item) => normalizeUploadPath(item))),
         loveStory: (() => {
-          const items = wedding.loveStory
+          const items = loveStory
             .slice()
             .sort((a, b) => a.order - b.order)
             .map((item) => ({
               id: item.id,
               title: item.title,
-              eventDate: toDateOnlyValue(item.eventDate),
+              eventDate: String(item.eventDate).slice(0, 10),
               description: item.description,
               image: normalizeUploadPath(item.image),
               order: item.order,
@@ -163,7 +155,7 @@ export const getServerSideProps: GetServerSideProps<AdminPageProps> = async () =
             items.push({
               id: -1,
               title: "",
-              eventDate: toDateOnlyValue(wedding.weddingDate),
+              eventDate: String(wedding.weddingDate).slice(0, 10),
               description: "",
               image: "",
               order: items.length + 1,
@@ -172,11 +164,11 @@ export const getServerSideProps: GetServerSideProps<AdminPageProps> = async () =
 
           return items;
         })(),
-        weddingEvents: wedding.weddingEvents.length > 0
-          ? wedding.weddingEvents.map((ev) => ({
+        weddingEvents: weddingEvents.length > 0
+          ? weddingEvents.map((ev) => ({
               type: ev.type,
               title: ev.title,
-              dateTime: toDateTimeLocalValue(ev.dateTime),
+              dateTime: String(ev.dateTime).replace(" ", "T").slice(0, 16),
               lunarDate: ev.lunarDate,
               locationName: ev.locationName,
               locationUrl: ev.locationUrl,

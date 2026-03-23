@@ -5,7 +5,7 @@ type AppRoutes = never
 type PageRoutes = "/" | "/_app" | "/_document" | "/admin"
 type LayoutRoutes = never
 type RedirectRoutes = never
-type RewriteRoutes = never
+type RewriteRoutes = "/uploads/[[...path]]"
 type Routes = AppRoutes | PageRoutes | LayoutRoutes | RedirectRoutes | RewriteRoutes
 
 
@@ -14,6 +14,7 @@ interface ParamMap {
   "/_app": {}
   "/_document": {}
   "/admin": {}
+  "/uploads/[[...path]]": { "path"?: string[]; }
 }
 
 

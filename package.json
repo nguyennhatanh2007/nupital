@@ -4,18 +4,15 @@
     "build": "next build",
     "dev:recheck": "powershell -ExecutionPolicy Bypass -File ./scripts/restart-dev-and-check.ps1",
     "dev:recheck:fast": "powershell -ExecutionPolicy Bypass -File ./scripts/restart-dev-and-check.ps1 -SkipBuild",
-    "start": "next start",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:generate": "prisma generate",
-    "prisma:seed": "prisma db seed"
+    "start": "next start"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@prisma/client": "^6.5.0",
     "date-fns": "^4.1.0",
     "formidable": "^3.5.4",
     "jsqr": "^1.4.0",
     "lucide-react": "^0.577.0",
+    "mysql2": "^3.15.3",
     "next": "^15.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -34,11 +31,7 @@
     "gulp-sass": "latest",
     "gulp-uglify": "latest",
     "gulp-util": "latest",
-    "prisma": "^6.5.0",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
   }
 }

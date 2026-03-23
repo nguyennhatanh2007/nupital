@@ -7,7 +7,6 @@ import { buildResponsiveImageSet } from "../lib/responsive-image";
 function BackgroundMusic({ src }: { src: string }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [hasError, setHasError] = useState(false);
-  const [showStartOverlay, setShowStartOverlay] = useState(false);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -17,44 +16,27 @@ function BackgroundMusic({ src }: { src: string }) {
     const onError = () => setHasError(true);
     audio.addEventListener("error", onError);
 
-    const tryAutoplay = async () => {
-      try {
-        await audio.play();
-        setShowStartOverlay(false);
-      } catch {
-        // Most mobile/desktop browsers block autoplay with sound until first user gesture.
-        setShowStartOverlay(true);
-      }
+    const tryPlay = () => {
+      audio.play().catch(() => undefined);
     };
 
-    void tryAutoplay();
+    // Attempt autoplay immediately, then retry on first user interaction if browser blocks it.
+    tryPlay();
+    window.addEventListener("click", tryPlay, { once: true });
+    window.addEventListener("touchstart", tryPlay, { once: true });
+    window.addEventListener("keydown", tryPlay, { once: true });
 
     return () => {
       audio.removeEventListener("error", onError);
+      window.removeEventListener("click", tryPlay);
+      window.removeEventListener("touchstart", tryPlay);
+      window.removeEventListener("keydown", tryPlay);
     };
   }, []);
-
-  const handleStartMusic = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    try {
-      await audio.play();
-      setShowStartOverlay(false);
-    } catch {
-      setHasError(true);
-    }
-  };
 
   return (
     <>
       <audio ref={audioRef} src={src} loop autoPlay playsInline preload="auto" />
-      {showStartOverlay && !hasError ? (
-        <button type="button" className="luxe-music-overlay" onClick={handleStartMusic} aria-label="Tap to start music">
-          <span className="luxe-music-overlay-title">Tap to start music</span>
-          <span className="luxe-music-overlay-sub">Nhấn một lần để bật nhạc nền</span>
-        </button>
-      ) : null}
       {hasError ? <span className="luxe-music-hint">Không thể phát nhạc từ /uploads/background-music.mp3</span> : null}
     </>
   );
@@ -108,6 +90,12 @@ function MessageForm() {
 function MessageList() {
   const [messages, setMessages] = useState<Array<{ id: number; name: string; message: string }>>([]);
   const [loading, setLoading] = useState(true);
+  const testMessages: Array<{ id: number; name: string; message: string }> = [
+    { id: -101, name: "Minh Anh", message: "Chúc hai bạn trăm năm hạnh phúc, luôn nắm tay nhau thật chặt nhé." },
+    { id: -102, name: "Gia Linh", message: "Mãi yêu thương và cùng nhau đi qua mọi chặng đường thật bình an." },
+    { id: -103, name: "Nhật Quang", message: "Một lễ cưới thật rạng rỡ, một hành trình hôn nhân thật viên mãn." },
+    { id: -104, name: "Thảo Vy", message: "Chúc cô dâu chú rể luôn ngập tràn tiếng cười và kỷ niệm đẹp mỗi ngày." },
+  ];
 
   async function load() {
     setLoading(true);
@@ -130,12 +118,13 @@ function MessageList() {
   }, []);
 
   if (loading) return <div>Đang tải lời chúc...</div>;
-  if (!messages.length) return <div>Chưa có lời chúc nào, bạn là người đầu tiên viết nhé.</div>;
+  const mergedMessages = [...messages, ...testMessages];
+  if (!mergedMessages.length) return <div>Chưa có lời chúc nào, bạn là người đầu tiên viết nhé.</div>;
 
   return (
     <div className="friend-messages-row">
-      {messages.map((m) => (
-        <div key={m.id} className="friend-message-card">
+      {mergedMessages.map((m, index) => (
+        <div key={`${m.id}-${index}`} className="friend-message-card">
           <div className="friend-message-name">{m.name}</div>
           <div className="friend-message-text">{m.message}</div>
         </div>
@@ -171,6 +160,11 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
     BRIDE_PARTY: "bride",
     CEREMONY: "ceremony",
   };
+  const primaryWeddingEvent = sortedWeddingEvents.find((item) => item.type === "CEREMONY") || sortedWeddingEvents[0];
+  const heroDateSource = primaryWeddingEvent ? new Date(primaryWeddingEvent.dateTime) : new Date(data.weddingDate);
+  const heroWeddingDate = Number.isNaN(heroDateSource.getTime())
+    ? data.weddingDate
+    : `${String(heroDateSource.getDate()).padStart(2, "0")}/${String(heroDateSource.getMonth() + 1).padStart(2, "0")}/${heroDateSource.getFullYear()}`;
 
   useEffect(() => {
     const items = document.querySelectorAll<HTMLElement>(".timeline-item");
@@ -226,6 +220,37 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
       observer.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    const sections = document.querySelectorAll<HTMLElement>(".section-reveal");
+    if (!sections.length) return;
+
+    if (!("IntersectionObserver" in window)) {
+      sections.forEach((section) => section.classList.add("is-visible"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.18, rootMargin: "0px 0px -8% 0px" }
+    );
+
+    sections.forEach((section, index) => {
+      section.style.setProperty("--reveal-delay", `${Math.min(index * 80, 240)}ms`);
+      observer.observe(section);
+    });
+
+    return () => {
+      sections.forEach((section) => observer.unobserve(section));
+      observer.disconnect();
+    };
+  }, [data.weddingEvents.length, data.storyMilestones.length]);
 
   // Initialize Magnific Popup for gallery
   useEffect(() => {
@@ -288,11 +313,11 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
             <div className="luxe-hero-content">
               <div className="luxe-hero-copy animate-box">
                 <h1>
-                  <span className="luxe-hero-name">{data.groomName}</span> <span className="luxe-hero-amp">&amp;</span> <span className="luxe-hero-name">{data.brideName}</span>
+                  <span className="luxe-hero-name">{data.groomName}</span>
+                  <span className="luxe-hero-amp">&amp;</span>
+                  <span className="luxe-hero-name">{data.brideName}</span>
                 </h1>
-                <p className="luxe-hero-text">
-                  A refined celebration of love, family, and the quiet beauty of a day made to be remembered.
-                </p>
+                <p className="luxe-hero-date">{heroWeddingDate}</p>
               </div>
 
 
@@ -405,7 +430,7 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
         </section>
 
         {data.weddingEvents.length > 0 && (
-          <section id="schedule" className="luxe-section luxe-section-cream">
+          <section id="schedule" className="luxe-section luxe-section-cream section-reveal">
             <div className="container">
               <div className="luxe-section-heading text-center animate-box">
                 <span className="luxe-kicker">Lịch Trình</span>
@@ -449,7 +474,7 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
         )}
 
         {data.storyMilestones.length > 0 && (
-          <section id="timeline" className="luxe-section luxe-section-cream">
+          <section id="timeline" className="luxe-section luxe-section-cream section-reveal">
             <div className="container">
               <div className="luxe-section-heading text-center animate-box">
                 <span className="luxe-kicker">Our Story</span>
@@ -498,7 +523,7 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
           </section>
         )}
 
-        <section id="gallery" className="luxe-section luxe-section-cream">
+        <section id="gallery" className="luxe-section luxe-section-cream section-reveal">
           <div className="container">
             <div className="luxe-section-heading text-center animate-box">
               <span className="luxe-kicker">Curated Gallery</span>
@@ -567,23 +592,22 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
           </div>
         </section>
 
-        {data.bankQrInfo && (
+        {data.bankqrinfo && (
           <section id="qr" className="luxe-section luxe-section-cream luxe-qr-band">
             <div className="container">
               <div className="luxe-section-heading text-center animate-box">
                 <span className="luxe-kicker">Mừng Cưới</span>
-                <h2>Một lời chúc nhỏ, một tấm lòng lớn</h2>
-                <p>Thiết kế gọn và tinh tế để bạn lựa chọn gửi lời chúc theo cách riêng.</p>
+                <h2>Món quà của bạn sẽ được chúng mình ghi nhớ trong tim</h2>
               </div>
 
               <div className="luxe-qr-strip animate-box">
                 {(() => {
-                  const groomBankName = data.bankQrInfo?.groomBankName || data.bankQrInfo?.bankName || "";
-                  const groomAccountNumber = data.bankQrInfo?.groomAccountNumber || data.bankQrInfo?.accountNumber || "";
-                  const groomOwnerName = data.bankQrInfo?.groomOwnerName || data.groomName;
-                  const brideBankName = data.bankQrInfo?.brideBankName || data.bankQrInfo?.bankName || "";
-                  const brideAccountNumber = data.bankQrInfo?.brideAccountNumber || data.bankQrInfo?.accountNumber || "";
-                  const brideOwnerName = data.bankQrInfo?.brideOwnerName || data.brideName;
+                  const groomBankName = data.bankqrinfo?.groomBankName || data.bankqrinfo?.bankName || "";
+                  const groomAccountNumber = data.bankqrinfo?.groomAccountNumber || data.bankqrinfo?.accountNumber || "";
+                  const groomOwnerName = data.bankqrinfo?.groomOwnerName || data.groomName;
+                  const brideBankName = data.bankqrinfo?.brideBankName || data.bankqrinfo?.bankName || "";
+                  const brideAccountNumber = data.bankqrinfo?.brideAccountNumber || data.bankqrinfo?.accountNumber || "";
+                  const brideOwnerName = data.bankqrinfo?.brideOwnerName || data.brideName;
 
                   return (
                     <>
@@ -595,9 +619,9 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
                 </div>
 
                 <div className="luxe-qr-frame luxe-qr-frame-compact luxe-qr-frame-groom">
-                  {data.bankQrInfo.groomQrImage || data.bankQrInfo.qrImage ? (
+                  {data.bankqrinfo.groomQrImage || data.bankqrinfo.qrImage ? (
                     <Image
-                      src={data.bankQrInfo.groomQrImage || data.bankQrInfo.qrImage || ""}
+                      src={data.bankqrinfo.groomQrImage || data.bankqrinfo.qrImage || ""}
                       alt="QR chuyển khoản nhà trai"
                       width={260}
                       height={260}
@@ -611,9 +635,9 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
                 </div>
 
                 <div className="luxe-qr-frame luxe-qr-frame-compact luxe-qr-frame-bride">
-                  {data.bankQrInfo.brideQrImage || data.bankQrInfo.qrImage ? (
+                  {data.bankqrinfo.brideQrImage || data.bankqrinfo.qrImage ? (
                     <Image
-                      src={data.bankQrInfo.brideQrImage || data.bankQrInfo.qrImage || ""}
+                      src={data.bankqrinfo.brideQrImage || data.bankqrinfo.qrImage || ""}
                       alt="QR chuyển khoản nhà gái"
                       width={260}
                       height={260}
