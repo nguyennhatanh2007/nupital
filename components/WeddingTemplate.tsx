@@ -587,8 +587,7 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
           <section id="qr" className="luxe-section luxe-section-cream luxe-qr-band">
             <div className="container">
               <div className="luxe-section-heading text-center animate-box">
-                <span className="luxe-kicker">Mừng Cưới</span>
-                <h2 className="luxe-qr-heading">Hòm mừng cưới</h2>
+                <span className="luxe-kicker">Hòm mừng Cưới</span>
                 <p className="luxe-qr-title">Tình yêu thương và lời chúc phúc của mọi người là hành trang quý giá cho chặng đường sắp tới của chúng mình.</p>
                 <button
                   type="button"
