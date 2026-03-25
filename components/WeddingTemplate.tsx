@@ -114,7 +114,12 @@ function MessageList() {
     try {
       const res = await fetch("/api/messages");
       const body = await res.json();
-      if (res.ok && body.ok) setMessages(body.messages);
+      if (res.ok && body.ok) {
+        const sorted = Array.isArray(body.messages)
+          ? [...body.messages].sort((a, b) => Number(b.id) - Number(a.id))
+          : [];
+        setMessages(sorted);
+      }
     } catch (e) {
       // ignore
     } finally {
@@ -162,6 +167,7 @@ type WeddingTemplateProps = {
 export default function WeddingTemplate({ data }: WeddingTemplateProps) {
   const [visibleMilestones, setVisibleMilestones] = useState<Set<number>>(new Set());
   const [isTimelineReady, setIsTimelineReady] = useState(false);
+  const [isQrVisible, setIsQrVisible] = useState(false);
   const visibleRef = React.useRef<Set<number>>(new Set());
   const sortedWeddingEvents = [...data.weddingEvents].sort(
     (a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime()
@@ -287,7 +293,7 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
           <div className="container luxe-hero-grid">
             <div className="luxe-hero-content">
               <div className="luxe-hero-copy animate-box">
-					<h1> 
+          <h1 className="luxe-hero-title"> 
 						<span className="luxe-hero-name">{data.groomName}</span> 
 						<span className="luxe-hero-amp">&amp;</span> 
 						<span className="luxe-hero-name">{data.brideName}</span> 
@@ -567,17 +573,37 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
           </div>
         </section>
 
+        <section id="thanks" className="luxe-section luxe-section-cream">
+          <div className="container">
+            <div className="luxe-section-heading text-center animate-box">
+              <span className="luxe-kicker">Lời Cảm Ơn</span>
+              <h2>Chân Thành Cảm Ơn</h2>
+              <p>{data.groomName} &amp; {data.brideName} xin gửi lời cảm ơn vì sự hiện diện và những lời chúc yêu thương của bạn.</p>
+            </div>
+          </div>
+        </section>
+
         {data.bankQrInfo && (
           <section id="qr" className="luxe-section luxe-section-cream luxe-qr-band">
             <div className="container">
               <div className="luxe-section-heading text-center animate-box">
                 <span className="luxe-kicker">Mừng Cưới</span>
-                <h2>Một lời chúc nhỏ, một tấm lòng lớn</h2>
-                <p></p>
+                <h2 className="luxe-qr-heading">Hòm mừng cưới</h2>
+                <p className="luxe-qr-title">Tình yêu thương và lời chúc phúc của mọi người là hành trang quý giá cho chặng đường sắp tới của chúng mình.</p>
+                <button
+                  type="button"
+                  className="luxe-qr-toggle"
+                  onClick={() => setIsQrVisible((prev) => !prev)}
+                  aria-expanded={isQrVisible}
+                  aria-controls="wedding-qr-strip"
+                >
+                  {isQrVisible ? "Ẩn mã QR" : "Hiện mã QR"}
+                </button>
               </div>
 
-              <div className="luxe-qr-strip animate-box">
-                {(() => {
+              {isQrVisible ? (
+                <div id="wedding-qr-strip" className="luxe-qr-strip animate-box">
+                  {(() => {
                   const groomBankName = data.bankQrInfo?.groomBankName || data.bankQrInfo?.bankName || "";
                   const groomAccountNumber = data.bankQrInfo?.groomAccountNumber || data.bankQrInfo?.accountNumber || "";
                   const groomOwnerName = data.bankQrInfo?.groomOwnerName || data.groomName;
@@ -635,7 +661,8 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
                     </>
                   );
                 })()}
-              </div>
+                </div>
+              ) : null}
 
             </div>
           </section>
@@ -643,13 +670,6 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
       </main>
 
         <BackgroundMusic src="/uploads/background-music.mp3" />
-
-        <footer className="luxe-footer">
-          <div className="container text-center">
-            <p className="luxe-footer-mark">Cảm ơn bạn đã ghé thăm và chung vui cùng chúng mình</p>
-            <p className="luxe-footer-text">{data.groomName} &amp; {data.brideName} rất vui được chào đón bạn trong ngày đặc biệt này.</p>
-          </div>
-        </footer>
       </div>
     </div>
   );

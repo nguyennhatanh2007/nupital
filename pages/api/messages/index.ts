@@ -7,7 +7,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (req.method === "GET") {
       await serverLogger.apiRequest("/api/messages", "GET");
       const messages = await prisma.friendMessage.findMany({
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 50,
       });
       await serverLogger.apiResponse("/api/messages", 200, 0);

@@ -3118,3 +3118,105 @@ a.luxe-schedule-location:hover {
     margin: 0;
   }
 }
+
+/* Homepage adjustments: hero title behavior, QR toggle, and horizontal message list */
+.luxe-hero-copy h1 {
+  font-size: clamp(38px, 5.5vw, 78px);
+  max-width: none;
+}
+
+.luxe-hero-title {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: clamp(10px, 1.4vw, 18px);
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+
+.luxe-hero-name {
+  min-width: 0;
+}
+
+.luxe-qr-toggle {
+  margin-top: 14px;
+  border: 1px solid rgba(184, 138, 115, 0.6);
+  background: #fff8f2;
+  color: #7a5547;
+  border-radius: 999px;
+  padding: 14px 28px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  min-width: 220px;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.luxe-qr-toggle:hover {
+  background: #f8e8dd;
+  border-color: rgba(167, 114, 88, 0.82);
+  color: #6b4030;
+}
+
+.luxe-qr-heading {
+  margin: 0;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(18px, 2.2vw, 24px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: #5e463b;
+  letter-spacing: 0.02em;
+}
+
+.luxe-qr-title {
+  margin: 8px auto 0;
+  max-width: 740px;
+  font-family: "Open Sans", Arial, sans-serif;
+  font-size: clamp(10px, 0.95vw, 12px);
+  font-weight: 400;
+  line-height: 1.7;
+  color: #6f5a4f;
+  letter-spacing: 0.01em;
+}
+
+#thanks .luxe-section-heading h2 {
+  font-size: clamp(32px, 4.2vw, 48px);
+}
+
+.friend-messages-row {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+
+.friend-message-card {
+  min-width: clamp(240px, 30vw, 320px);
+  max-width: 320px;
+  scroll-snap-align: start;
+}
+
+@media screen and (max-width: 768px) {
+  .luxe-hero-title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    white-space: normal;
+  }
+
+  .luxe-hero-amp {
+    margin: 0;
+    line-height: 1;
+  }
+
+  .luxe-qr-toggle {
+    min-width: 0;
+    width: min(100%, 280px);
+    padding: 13px 22px;
+    font-size: 14px;
+  }
+}
