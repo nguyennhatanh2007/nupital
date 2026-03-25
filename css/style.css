@@ -1262,3 +1262,27 @@ figure {
   z-index: 9999;
   background: url(../images/hourglass.svg) center no-repeat #222222;
 }
+.luxe-hero-copy h1 {
+margin: 0;
+color: #fff;
+font-family: "Cormorant Garamond", Georgia, serif;
+font-size: clamp(28px, 6vw, 78px);
+line-height: 1;
+font-weight: 500;
+max-width: none;
+display: flex;
+align-items: baseline;
+justify-content: center;
+gap: 10px;
+white-space: nowrap;
+}
+
+.luxe-hero-name {
+display: inline-block;
+}
+
+.luxe-hero-amp {
+display: inline-block;
+color: #e8d9cb;
+font-style: italic;
+}

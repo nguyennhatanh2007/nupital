@@ -51,11 +51,11 @@
   "dataRoutes": [
     {
       "page": "/",
-      "dataRouteRegex": "^/_next/data/0mJPcKLxlLomKLkzE0u8L/index\\.json$"
+      "dataRouteRegex": "^/_next/data/MlIfchPJDPr8wPTlGKYbN/index\\.json$"
     },
     {
       "page": "/admin",
-      "dataRouteRegex": "^/_next/data/0mJPcKLxlLomKLkzE0u8L/admin\\.json$"
+      "dataRouteRegex": "^/_next/data/MlIfchPJDPr8wPTlGKYbN/admin\\.json$"
     }
   ],
   "rsc": {

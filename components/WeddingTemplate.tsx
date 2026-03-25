@@ -287,9 +287,11 @@ export default function WeddingTemplate({ data }: WeddingTemplateProps) {
           <div className="container luxe-hero-grid">
             <div className="luxe-hero-content">
               <div className="luxe-hero-copy animate-box">
-                <h1>
-                  <span className="luxe-hero-name">{data.groomName}</span> <span className="luxe-hero-amp">&amp;</span> <span className="luxe-hero-name">{data.brideName}</span>
-                </h1>
+					<h1> 
+						<span className="luxe-hero-name">{data.groomName}</span> 
+						<span className="luxe-hero-amp">&amp;</span> 
+						<span className="luxe-hero-name">{data.brideName}</span> 
+					</h1>
                 <p className="luxe-hero-text">
                 </p>
               </div>
